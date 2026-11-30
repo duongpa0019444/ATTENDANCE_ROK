@@ -3,10 +3,12 @@ import { PayrollService } from './payroll.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
+import { Permissions } from '../auth/permissions.decorator';
 import { Role } from '@prisma/client';
 
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Roles(Role.ADMIN, Role.MANAGER)
+@Permissions('can_edit_payroll')
 @Controller('payroll')
 export class PayrollController {
   constructor(private readonly payrollService: PayrollService) {}
@@ -97,6 +99,7 @@ export class PayrollController {
   }
 
   @Get('lock-status')
+  @Permissions('can_edit_payroll', 'can_edit_shifts')
   async getLockStatus(
     @Query('start_date') startDate: string,
     @Query('end_date') endDate: string,

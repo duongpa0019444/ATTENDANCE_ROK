@@ -9,7 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import { apiFetch } from '@/lib/api';
-import { Check, Copy, Filter, History, Bell, BellOff, Loader2 } from 'lucide-react';
+import { Check, Copy, Filter, History, Bell, BellOff, Loader2, ShieldCheck, Calendar, Wallet, Pencil, Trash2 } from 'lucide-react';
 import PageHistoryDrawer from '@/components/PageHistoryDrawer';
 import { toast } from '@/components/ui/toast';
 
@@ -144,6 +144,16 @@ const roleOptions = [
   const [editingUser, setEditingUser] = useState<any>(null);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
 
+  // Granular Permissions Modal State
+  const [permissionUser, setPermissionUser] = useState<any>(null);
+  const [isPermissionDialogOpen, setIsPermissionDialogOpen] = useState(false);
+  const [permForm, setPermForm] = useState({
+    receive_shift_alert: false,
+    can_edit_shifts: false,
+    can_edit_payroll: false,
+  });
+  const [isSavingPermissions, setIsSavingPermissions] = useState(false);
+
   // Telegram Link State
   const [isTelegramDialogOpen, setIsTelegramDialogOpen] = useState(false);
   const [telegramLink, setTelegramLink] = useState<any>(null);
@@ -212,6 +222,57 @@ const roleOptions = [
   const openEditDialog = (user: any) => {
     setEditingUser({ ...user, password: '', receive_shift_alert: user.receive_shift_alert || false });
     setIsEditDialogOpen(true);
+  };
+
+  const openPermissionDialog = (user: any) => {
+    setPermissionUser(user);
+    setPermForm({
+      receive_shift_alert: Boolean(user.receive_shift_alert),
+      can_edit_shifts: Boolean(user.can_edit_shifts),
+      can_edit_payroll: Boolean(user.can_edit_payroll),
+    });
+    setIsPermissionDialogOpen(true);
+  };
+
+  const handleSavePermissions = async () => {
+    if (!permissionUser || isSavingPermissions) return;
+    setIsSavingPermissions(true);
+    try {
+      const res = await apiFetch(`${API_URL}/users/${permissionUser.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          receive_shift_alert: permForm.receive_shift_alert,
+          can_edit_shifts: permForm.can_edit_shifts,
+          can_edit_payroll: permForm.can_edit_payroll,
+        }),
+      });
+      if (res.ok) {
+        const updated = await res.json();
+        setUsers((prev: any[]) =>
+          prev.map((u: any) => (u.id === permissionUser.id ? { ...u, ...updated } : u))
+        );
+        setIsPermissionDialogOpen(false);
+        if (permForm.receive_shift_alert && !permissionUser.telegram_id) {
+          toast.warning(
+            'Đã lưu phân quyền',
+            `Lưu ý: [${permissionUser.full_name}] chưa liên kết Telegram nên sẽ chưa nhận được tin nhắn muộn ca cho tới khi liên kết.`
+          );
+        } else {
+          toast.success(
+            'Cập nhật phân quyền thành công!',
+            `Đã lưu phân quyền cho [${permissionUser.full_name}].`
+          );
+        }
+      } else {
+        const err = await res.json().catch(() => ({}));
+        toast.error('Lỗi phân quyền', err.message || 'Không thể lưu phân quyền.');
+      }
+    } catch (error) {
+      toast.error('Lỗi kết nối', 'Không thể cập nhật phân quyền.');
+    } finally {
+      setIsSavingPermissions(false);
+    }
   };
 
 
@@ -448,7 +509,6 @@ const roleOptions = [
                 <TableHead className="text-slate-400">Họ tên</TableHead>
                 <TableHead className="text-slate-400">Telegram</TableHead>
                 <TableHead className="text-slate-400">Vai trò</TableHead>
-                <TableHead className="text-slate-400">Báo muộn ca</TableHead>
                 <TableHead className="text-slate-400 text-right">Thao tác</TableHead>
               </TableRow>
             </TableHeader>
@@ -474,45 +534,59 @@ const roleOptions = [
                       {u.role}
                     </Badge>
                   </TableCell>
-                  <TableCell>
-                    <button
-                      type="button"
-                      disabled={togglingUserId === u.id}
-                      onClick={() => handleToggleShiftAlert(u)}
-                      className="group inline-flex items-center gap-1.5 focus:outline-none disabled:opacity-60 disabled:cursor-not-allowed"
-                      title={u.receive_shift_alert ? "Nhấp để tắt nhận thông báo muộn ca" : "Nhấp để bật nhận thông báo muộn ca"}
-                    >
-                      {togglingUserId === u.id ? (
-                        <Badge variant="outline" className="text-cyan-400 border-cyan-500/40 bg-cyan-500/10 flex items-center gap-1 py-0.5 px-2">
-                          <Loader2 className="w-3 h-3 animate-spin text-cyan-400" />
-                          <span className="text-xs">Đang lưu...</span>
-                        </Badge>
-                      ) : u.receive_shift_alert ? (
-                        <Badge variant="outline" className="text-cyan-300 border-cyan-500/40 bg-cyan-500/10 group-hover:bg-cyan-500/20 cursor-pointer transition-colors flex items-center gap-1 py-0.5 px-2">
-                          <Bell className="w-3 h-3 text-cyan-400" />
-                          <span>Bật</span>
-                        </Badge>
-                      ) : (
-                        <Badge variant="outline" className="text-slate-400 border-slate-700 bg-slate-800/60 group-hover:bg-slate-700/60 cursor-pointer transition-colors flex items-center gap-1 py-0.5 px-2">
-                          <BellOff className="w-3 h-3 text-slate-500" />
-                          <span>Tắt</span>
-                        </Badge>
+                  <TableCell className="text-right">
+                    <div className="inline-flex items-center justify-end gap-1.5">
+                      {!u.telegram_id && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handleCreateTelegramLink(u)}
+                          title="Liên kết Telegram"
+                          className="border-blue-500/30 text-blue-400 bg-blue-500/10 hover:bg-blue-500/20"
+                        >
+                          📱 Link TG
+                        </Button>
                       )}
-                    </button>
-                  </TableCell>
-                  <TableCell className="text-right space-x-2">
-                    {!u.telegram_id && (
                       <Button
                         variant="outline"
-                        size="sm"
-                        onClick={() => handleCreateTelegramLink(u)}
-                        className="border-blue-500/30 text-blue-400 bg-blue-500/10 hover:bg-blue-500/20"
+                        size="icon"
+                        onClick={() => openPermissionDialog(u)}
+                        title="Phân quyền"
+                        aria-label="Phân quyền"
+                        className="relative group h-8 w-8 border-cyan-500/30 text-cyan-400 bg-cyan-500/10 hover:bg-cyan-500/20 cursor-pointer"
                       >
-                        📱 Link TG
+                        <ShieldCheck className="w-4 h-4" />
+                        <span className="pointer-events-none absolute -top-8 left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-slate-950 border border-slate-700 px-2 py-0.5 text-[11px] font-medium text-slate-100 opacity-0 shadow-lg transition-opacity group-hover:opacity-100 z-50">
+                          Phân quyền
+                        </span>
                       </Button>
-                    )}
-                    <Button variant="outline" size="sm" onClick={() => openEditDialog(u)} className="border-yellow-500/30 text-yellow-400 bg-yellow-500/10 hover:bg-yellow-500/20">Sửa</Button>
-                    <Button variant="destructive" size="sm" onClick={() => handleDelete(u.id)}>Xóa</Button>
+                      <Button
+                        variant="outline"
+                        size="icon"
+                        onClick={() => openEditDialog(u)}
+                        title="Sửa thông tin"
+                        aria-label="Sửa thông tin"
+                        className="relative group h-8 w-8 border-yellow-500/30 text-yellow-400 bg-yellow-500/10 hover:bg-yellow-500/20 cursor-pointer"
+                      >
+                        <Pencil className="w-4 h-4" />
+                        <span className="pointer-events-none absolute -top-8 left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-slate-950 border border-slate-700 px-2 py-0.5 text-[11px] font-medium text-slate-100 opacity-0 shadow-lg transition-opacity group-hover:opacity-100 z-50">
+                          Sửa
+                        </span>
+                      </Button>
+                      <Button
+                        variant="destructive"
+                        size="icon"
+                        onClick={() => handleDelete(u.id)}
+                        title="Xóa người dùng"
+                        aria-label="Xóa người dùng"
+                        className="relative group h-8 w-8 cursor-pointer"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                        <span className="pointer-events-none absolute -top-8 left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-slate-950 border border-slate-700 px-2 py-0.5 text-[11px] font-medium text-slate-100 opacity-0 shadow-lg transition-opacity group-hover:opacity-100 z-50">
+                          Xóa
+                        </span>
+                      </Button>
+                    </div>
                   </TableCell>
                 </TableRow>
               ))}
@@ -805,6 +879,116 @@ const roleOptions = [
                 </Button>
               </div>
             )}
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Permissions Modal */}
+      <Dialog open={isPermissionDialogOpen} onOpenChange={setIsPermissionDialogOpen}>
+        <DialogContent className="bg-slate-900 text-white border-slate-700 max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-cyan-400">
+              <ShieldCheck className="w-5 h-5" />
+              Phân quyền: {permissionUser?.full_name}
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3 py-3">
+            <label className="flex items-start justify-between gap-3 p-3 rounded-lg bg-slate-950/60 border border-slate-800 hover:border-cyan-500/40 cursor-pointer transition-colors">
+              <div className="space-y-0.5">
+                <div className="text-sm font-semibold text-slate-100 flex items-center gap-1.5">
+                  <Bell className="w-4 h-4 text-cyan-400" />
+                  1. Nhận thông báo trễ ca
+                </div>
+                <p className="text-xs text-slate-400">
+                  Bật/tắt nhận cảnh báo Telegram khi nhân sự trễ ca hoặc chưa xác nhận ca (thông báo của Admin).
+                </p>
+              </div>
+              <input
+                type="checkbox"
+                checked={permForm.receive_shift_alert}
+                onChange={(e) => setPermForm({ ...permForm, receive_shift_alert: e.target.checked })}
+                className="mt-1 h-4 w-4 accent-cyan-500 cursor-pointer shrink-0"
+              />
+            </label>
+
+            {(() => {
+              const isAdminOrManager = permissionUser?.role === 'ADMIN' || permissionUser?.role === 'MANAGER';
+              return (
+                <>
+                  <label className={`flex items-start justify-between gap-3 p-3 rounded-lg bg-slate-950/60 border border-slate-800 transition-colors ${isAdminOrManager ? 'opacity-75 cursor-not-allowed' : 'hover:border-emerald-500/40 cursor-pointer'}`}>
+                    <div className="space-y-0.5">
+                      <div className="text-sm font-semibold text-slate-100 flex items-center gap-1.5 flex-wrap">
+                        <Calendar className="w-4 h-4 text-emerald-400" />
+                        <span>2. Chỉnh bảng phân ca</span>
+                        {isAdminOrManager && (
+                          <Badge variant="outline" className="text-[10px] py-0 px-1.5 border-purple-500/40 text-purple-300 bg-purple-500/10">
+                            Mặc định ({permissionUser?.role})
+                          </Badge>
+                        )}
+                      </div>
+                      <p className="text-xs text-slate-400">
+                        Cho phép chỉnh sửa bảng phân ca chung (tạo/sửa/xóa ca, gán nhân sự, nhập Excel, tạo/sửa Server).
+                      </p>
+                    </div>
+                    <input
+                      type="checkbox"
+                      checked={isAdminOrManager ? true : permForm.can_edit_shifts}
+                      disabled={isAdminOrManager}
+                      onChange={(e) => setPermForm({ ...permForm, can_edit_shifts: e.target.checked })}
+                      className="mt-1 h-4 w-4 accent-emerald-500 cursor-pointer disabled:cursor-not-allowed shrink-0"
+                    />
+                  </label>
+
+                  <label className={`flex items-start justify-between gap-3 p-3 rounded-lg bg-slate-950/60 border border-slate-800 transition-colors ${isAdminOrManager ? 'opacity-75 cursor-not-allowed' : 'hover:border-amber-500/40 cursor-pointer'}`}>
+                    <div className="space-y-0.5">
+                      <div className="text-sm font-semibold text-slate-100 flex items-center gap-1.5 flex-wrap">
+                        <Wallet className="w-4 h-4 text-amber-400" />
+                        <span>3. Chỉnh bảng lương</span>
+                        {isAdminOrManager && (
+                          <Badge variant="outline" className="text-[10px] py-0 px-1.5 border-purple-500/40 text-purple-300 bg-purple-500/10">
+                            Mặc định ({permissionUser?.role})
+                          </Badge>
+                        )}
+                      </div>
+                      <p className="text-xs text-slate-400">
+                        Mở toàn quyền truy cập trang Bảng lương giống hệt Admin (xem tất cả, chỉnh thưởng/phạt, quỹ tuần, đơn giá, cấu hình lương).
+                      </p>
+                    </div>
+                    <input
+                      type="checkbox"
+                      checked={isAdminOrManager ? true : permForm.can_edit_payroll}
+                      disabled={isAdminOrManager}
+                      onChange={(e) => setPermForm({ ...permForm, can_edit_payroll: e.target.checked })}
+                      className="mt-1 h-4 w-4 accent-amber-500 cursor-pointer disabled:cursor-not-allowed shrink-0"
+                    />
+                  </label>
+                </>
+              );
+            })()}
+
+            <div className="flex justify-end gap-2 pt-2">
+              <Button
+                variant="outline"
+                onClick={() => setIsPermissionDialogOpen(false)}
+                className="border-slate-700 text-slate-300 hover:bg-slate-800"
+              >
+                Huỷ
+              </Button>
+              <Button
+                onClick={handleSavePermissions}
+                disabled={isSavingPermissions}
+                className="bg-cyan-600 hover:bg-cyan-500 text-white font-semibold"
+              >
+                {isSavingPermissions ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin mr-1.5" />
+                    Đang lưu...
+                  </>
+                ) : (
+                  'Lưu phân quyền'
+                )}
+              </Button>
+            </div>
           </div>
         </DialogContent>
       </Dialog>

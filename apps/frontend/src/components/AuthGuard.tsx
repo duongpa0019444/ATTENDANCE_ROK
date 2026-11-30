@@ -3,6 +3,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Menu, X, Sun, Moon, Settings } from 'lucide-react';
 import SystemSettingsModal from '@/components/SystemSettingsModal';
+import { apiFetch } from '@/lib/api';
 
 export default function AuthGuard({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -12,6 +13,8 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [theme, setTheme] = useState<'light' | 'dark'>('dark');
   const [userRole, setUserRole] = useState<string>('');
+  const [canEditShifts, setCanEditShifts] = useState<boolean>(false);
+  const [canEditPayroll, setCanEditPayroll] = useState<boolean>(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
   useEffect(() => {
@@ -75,28 +78,66 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
         return;
       }
       
-      setUserRole(user.role);
+      const applyAuthRouting = (resolvedUser: any) => {
+        setUserRole(resolvedUser.role);
+        const hasShiftsPerm = Boolean(resolvedUser.can_edit_shifts);
+        const hasPayrollPerm = Boolean(resolvedUser.can_edit_payroll);
+        setCanEditShifts(hasShiftsPerm);
+        setCanEditPayroll(hasPayrollPerm);
 
-      // Routing restrictions
-      const isStaffRoute = pathname.startsWith('/staff');
-      if (pathname.startsWith('/audit-logs')) {
-        router.push('/');
-        return;
-      }
+        const isStaffRoute = pathname.startsWith('/staff');
+        if (pathname.startsWith('/audit-logs')) {
+          router.push('/');
+          return false;
+        }
 
-      const isAdminRoute = pathname !== '/login' && pathname !== '/guide' && !isStaffRoute;
+        if (resolvedUser.role === 'STAFF') {
+          if (pathname === '/staff/payroll' && hasPayrollPerm) {
+            router.push('/payroll');
+            return false;
+          }
+          const isAllowedForStaff =
+            isStaffRoute ||
+            pathname === '/guide' ||
+            (pathname === '/shifts' && hasShiftsPerm) ||
+            (pathname === '/payroll' && hasPayrollPerm);
+          if (!isAllowedForStaff) {
+            router.push('/staff');
+            return false;
+          }
+        }
 
-      if (user.role === 'STAFF' && isAdminRoute) {
-        router.push('/staff');
-        return;
-      }
+        if ((resolvedUser.role === 'ADMIN' || resolvedUser.role === 'MANAGER') && isStaffRoute) {
+          router.push('/');
+          return false;
+        }
+        return true;
+      };
 
-      if ((user.role === 'ADMIN' || user.role === 'MANAGER') && isStaffRoute) {
-        router.push('/');
+      if (!applyAuthRouting(user)) {
         return;
       }
 
       setIsAuthenticated(true);
+
+      // Sync fresh permissions from /auth/me in background so grant/revoke takes effect immediately
+      const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002';
+      apiFetch(`${API_URL}/auth/me`)
+        .then(async (res) => {
+          if (res.ok) {
+            const fresh = await res.json();
+            const merged = {
+              ...user,
+              role: fresh.role || user.role,
+              receive_shift_alert: Boolean(fresh.receive_shift_alert),
+              can_edit_shifts: Boolean(fresh.can_edit_shifts),
+              can_edit_payroll: Boolean(fresh.can_edit_payroll),
+            };
+            localStorage.setItem('user', JSON.stringify(merged));
+            applyAuthRouting(merged);
+          }
+        })
+        .catch(() => {});
     } catch (e) {
       localStorage.removeItem('token');
       localStorage.removeItem('user');
@@ -158,8 +199,18 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
           <div className="hidden md:flex gap-6 items-center">
             {userRole === 'STAFF' ? (
               <>
-                <a href="/staff" className={getMenuClass('/staff')}>Lịch làm việc</a>
-                <a href="/staff/payroll" className={getMenuClass('/staff/payroll')}>Bảng lương</a>
+                <a href="/staff" className={getMenuClass('/staff')}>
+                  {canEditShifts ? 'Lịch của tôi' : 'Lịch làm việc'}
+                </a>
+                {canEditShifts && (
+                  <a href="/shifts" className={getMenuClass('/shifts')}>Phân Ca</a>
+                )}
+                <a
+                  href={canEditPayroll ? '/payroll' : '/staff/payroll'}
+                  className={getMenuClass(canEditPayroll ? '/payroll' : '/staff/payroll')}
+                >
+                  Bảng lương
+                </a>
               </>
             ) : (
               <>
@@ -267,12 +318,21 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
                   onClick={() => setIsMobileMenuOpen(false)}
                   className={getMobileMenuClass('/staff')}
                 >
-                  Lịch làm việc
+                  {canEditShifts ? 'Lịch của tôi' : 'Lịch làm việc'}
                 </a>
+                {canEditShifts && (
+                  <a 
+                    href="/shifts" 
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    className={getMobileMenuClass('/shifts')}
+                  >
+                    Phân Ca
+                  </a>
+                )}
                 <a 
-                  href="/staff/payroll" 
+                  href={canEditPayroll ? '/payroll' : '/staff/payroll'} 
                   onClick={() => setIsMobileMenuOpen(false)}
-                  className={getMobileMenuClass('/staff/payroll')}
+                  className={getMobileMenuClass(canEditPayroll ? '/payroll' : '/staff/payroll')}
                 >
                   Bảng lương
                 </a>

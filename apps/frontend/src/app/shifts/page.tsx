@@ -776,11 +776,6 @@ export default function ShiftsPage() {
       setShifts(sortedShifts);
       setUsers(uData);
       setAssignments(aData);
-
-      if (shData.length === 0 && activeTab === 'matrix' && !isLockedVal && !dismissedWeeksRef.current.includes(startStr)) {
-        setDialogWeekStr(startStr);
-        setIsInitWeekDialogOpen(true);
-      }
     } catch (e) {
       console.error('Failed to fetch scheduling data:', e);
     }

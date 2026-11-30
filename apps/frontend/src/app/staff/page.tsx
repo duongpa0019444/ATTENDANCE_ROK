@@ -167,7 +167,19 @@ export default function StaffPage() {
   const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002';
 
   // Navigation states
+  const [canEditShifts, setCanEditShifts] = useState(false);
   const [activeTab, setActiveTab] = useState<'schedule' | 'matrix'>('matrix');
+
+  useEffect(() => {
+    try {
+      const user = JSON.parse(localStorage.getItem('user') || '{}');
+      const hasShiftPerm = Boolean(user?.can_edit_shifts);
+      setCanEditShifts(hasShiftPerm);
+      if (hasShiftPerm) {
+        setActiveTab('schedule');
+      }
+    } catch {}
+  }, []);
 
   // Matrix View states
   const [servers, setServers] = useState<any[]>([]);
@@ -500,27 +512,29 @@ export default function StaffPage() {
           </div>
         </div>
 
-        {/* Tab Selection */}
-        <div className="flex border-b border-slate-850 gap-2">
-          <button
-            onClick={() => setActiveTab('matrix')}
-            className={`pb-3 text-xs sm:text-sm font-semibold tracking-wider transition-all border-b-2 px-4 flex items-center gap-1.5 ${activeTab === 'matrix'
-              ? 'border-cyan-400 text-cyan-400'
-              : 'border-transparent text-slate-400 hover:text-slate-200'
-              }`}
-          >
-            <CalendarIcon className="w-4 h-4" /> BẢNG CHUNG
-          </button>
-          <button
-            onClick={() => setActiveTab('schedule')}
-            className={`pb-3 text-xs sm:text-sm font-semibold tracking-wider transition-all border-b-2 px-4 flex items-center gap-1.5 ${activeTab === 'schedule'
-              ? 'border-cyan-400 text-cyan-400'
-              : 'border-transparent text-slate-400 hover:text-slate-200'
-              }`}
-          >
-            <CalendarIcon className="w-4 h-4" /> LỊCH CỦA TÔI
-          </button>
-        </div>
+        {/* Tab Selection (hidden when canEditShifts is true since only personal schedule is shown) */}
+        {!canEditShifts && (
+          <div className="flex border-b border-slate-850 gap-2">
+            <button
+              onClick={() => setActiveTab('matrix')}
+              className={`pb-3 text-xs sm:text-sm font-semibold tracking-wider transition-all border-b-2 px-4 flex items-center gap-1.5 ${activeTab === 'matrix'
+                ? 'border-cyan-400 text-cyan-400'
+                : 'border-transparent text-slate-400 hover:text-slate-200'
+                }`}
+            >
+              <CalendarIcon className="w-4 h-4" /> BẢNG CHUNG
+            </button>
+            <button
+              onClick={() => setActiveTab('schedule')}
+              className={`pb-3 text-xs sm:text-sm font-semibold tracking-wider transition-all border-b-2 px-4 flex items-center gap-1.5 ${activeTab === 'schedule'
+                ? 'border-cyan-400 text-cyan-400'
+                : 'border-transparent text-slate-400 hover:text-slate-200'
+                }`}
+            >
+              <CalendarIcon className="w-4 h-4" /> LỊCH CỦA TÔI
+            </button>
+          </div>
+        )}
 
         {/* TAB 1: SCHEDULE */}
         {activeTab === 'schedule' && (

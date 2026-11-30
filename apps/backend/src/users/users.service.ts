@@ -20,6 +20,8 @@ export class UsersService {
         role: true,
         status: true,
         receive_shift_alert: true,
+        can_edit_shifts: true,
+        can_edit_payroll: true,
         created_at: true,
       },
       orderBy: [
@@ -39,6 +41,8 @@ export class UsersService {
         telegram_id: data.telegram_id || null,
         role: data.role || 'STAFF',
         receive_shift_alert: data.receive_shift_alert !== undefined ? Boolean(data.receive_shift_alert) : false,
+        can_edit_shifts: data.can_edit_shifts !== undefined ? Boolean(data.can_edit_shifts) : false,
+        can_edit_payroll: data.can_edit_payroll !== undefined ? Boolean(data.can_edit_payroll) : false,
       },
       select: {
         id: true,
@@ -47,6 +51,8 @@ export class UsersService {
         role: true,
         telegram_id: true,
         receive_shift_alert: true,
+        can_edit_shifts: true,
+        can_edit_payroll: true,
       }
     });
 
@@ -119,7 +125,7 @@ export class UsersService {
   async update(id: string, data: any, actorId?: string) {
     const oldUser = await this.prisma.user.findUnique({
       where: { id },
-      select: { id: true, username: true, full_name: true, role: true, telegram_id: true, receive_shift_alert: true }
+      select: { id: true, username: true, full_name: true, role: true, telegram_id: true, receive_shift_alert: true, can_edit_shifts: true, can_edit_payroll: true }
     });
 
     if (!oldUser) {
@@ -141,6 +147,8 @@ export class UsersService {
     if (data.role !== undefined) updateData.role = data.role;
     if (data.telegram_id !== undefined) updateData.telegram_id = data.telegram_id || null;
     if (data.receive_shift_alert !== undefined) updateData.receive_shift_alert = Boolean(data.receive_shift_alert);
+    if (data.can_edit_shifts !== undefined) updateData.can_edit_shifts = Boolean(data.can_edit_shifts);
+    if (data.can_edit_payroll !== undefined) updateData.can_edit_payroll = Boolean(data.can_edit_payroll);
 
     if (data.password) {
       updateData.password = await bcrypt.hash(data.password, 10);
@@ -149,7 +157,16 @@ export class UsersService {
     const updated = await this.prisma.user.update({
       where: { id },
       data: updateData,
-      select: { id: true, username: true, full_name: true, role: true, telegram_id: true, receive_shift_alert: true }
+      select: {
+        id: true,
+        username: true,
+        full_name: true,
+        role: true,
+        telegram_id: true,
+        receive_shift_alert: true,
+        can_edit_shifts: true,
+        can_edit_payroll: true,
+      }
     });
 
     const changes: Array<{ field: string; label: string; old: any; new: any }> = [];
@@ -179,6 +196,22 @@ export class UsersService {
         label: 'Nhận thông báo ca',
         old: oldUser.receive_shift_alert ? 'Bật' : 'Tắt',
         new: Boolean(data.receive_shift_alert) ? 'Bật' : 'Tắt',
+      });
+    }
+    if (data.can_edit_shifts !== undefined && Boolean(data.can_edit_shifts) !== oldUser.can_edit_shifts) {
+      changes.push({
+        field: 'can_edit_shifts',
+        label: 'Quyền chỉnh bảng phân ca',
+        old: oldUser.can_edit_shifts ? 'Bật' : 'Tắt',
+        new: Boolean(data.can_edit_shifts) ? 'Bật' : 'Tắt',
+      });
+    }
+    if (data.can_edit_payroll !== undefined && Boolean(data.can_edit_payroll) !== oldUser.can_edit_payroll) {
+      changes.push({
+        field: 'can_edit_payroll',
+        label: 'Quyền chỉnh bảng lương',
+        old: oldUser.can_edit_payroll ? 'Bật' : 'Tắt',
+        new: Boolean(data.can_edit_payroll) ? 'Bật' : 'Tắt',
       });
     }
 

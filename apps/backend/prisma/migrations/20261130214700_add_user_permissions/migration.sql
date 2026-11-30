@@ -1,0 +1,4 @@
+-- AlterTable
+ALTER TABLE "users"
+ADD COLUMN IF NOT EXISTS "can_edit_shifts" BOOLEAN NOT NULL DEFAULT false,
+ADD COLUMN IF NOT EXISTS "can_edit_payroll" BOOLEAN NOT NULL DEFAULT false;

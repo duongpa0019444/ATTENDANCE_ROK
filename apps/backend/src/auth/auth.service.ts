@@ -42,6 +42,9 @@ export class AuthService {
         username: user.username,
         full_name: user.full_name,
         role: user.role,
+        receive_shift_alert: Boolean(user.receive_shift_alert),
+        can_edit_shifts: Boolean(user.can_edit_shifts),
+        can_edit_payroll: Boolean(user.can_edit_payroll),
       },
     };
   }

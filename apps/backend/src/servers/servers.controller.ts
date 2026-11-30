@@ -3,6 +3,7 @@ import { ServersService } from './servers.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
+import { Permissions } from '../auth/permissions.decorator';
 import { Role } from '@prisma/client';
 
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -16,12 +17,14 @@ export class ServersController {
   }
 
   @Roles(Role.ADMIN, Role.MANAGER)
+  @Permissions('can_edit_shifts', 'can_edit_payroll')
   @Post()
   create(@Request() req: any, @Body() data: { name: string; base_salary?: number }) {
     return this.serversService.create(data, req.user?.userId);
   }
 
   @Roles(Role.ADMIN, Role.MANAGER)
+  @Permissions('can_edit_shifts', 'can_edit_payroll')
   @Put(':id')
   update(
     @Request() req: any,
