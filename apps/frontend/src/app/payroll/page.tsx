@@ -22,7 +22,7 @@ import DatePicker, { registerLocale } from 'react-datepicker';
 import 'react-datepicker/dist/react-datepicker.css';
 import { vi } from 'date-fns/locale';
 import Select from 'react-select';
-import { fetchWeekBoundary, fetchAdjacentWeekBoundary } from '@/lib/week-cycle';
+import { fetchWeekBoundary, fetchAdjacentWeekBoundary, getDayShortName, WeekBoundary } from '@/lib/week-cycle';
 
 registerLocale('vi', vi);
 
@@ -167,6 +167,7 @@ export default function PayrollPage() {
 
   const [filterMode, setFilterMode] = useState<'week' | 'custom'>('week');
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
+  const [weekBoundary, setWeekBoundary] = useState<WeekBoundary | null>(null);
   const [startDate, setStartDate] = useState<string>(() => {
     const mon = getMonday(new Date());
     return format(mon, 'yyyy-MM-dd');
@@ -181,6 +182,7 @@ export default function PayrollPage() {
     const syncCurrentWeek = async () => {
       const boundary = await fetchWeekBoundary();
       if (boundary) {
+        setWeekBoundary(boundary);
         setStartDate(boundary.start_date);
         setEndDate(boundary.end_date);
       }
@@ -196,6 +198,7 @@ export default function PayrollPage() {
   const handleWeekChange = async (offset: number) => {
     const boundary = await fetchAdjacentWeekBoundary({ start_date: startDate, end_date: endDate }, offset < 0 ? -1 : 1);
     if (boundary) {
+      setWeekBoundary(boundary);
       setStartDate(boundary.start_date);
       setEndDate(boundary.end_date);
       return;
@@ -211,6 +214,7 @@ export default function PayrollPage() {
   const handleSelectWeekByDate = async (date: Date) => {
     const boundary = await fetchWeekBoundary(date);
     if (boundary) {
+      setWeekBoundary(boundary);
       setStartDate(boundary.start_date);
       setEndDate(boundary.end_date);
       return;
@@ -1722,9 +1726,9 @@ export default function PayrollPage() {
             </Button>
           )}
           </div>
-          {filterMode === 'week' && (
+          {filterMode === 'week' && startDate && endDate && (
             <p className="text-cyan-500/80 text-xs font-mono lg:text-right w-full">
-              💡 Chu kỳ tuần: 07h00 sáng Thứ 2 ({formatDateVi(startDate)}) đến 06h59 sáng Thứ 2 tuần sau ({formatDateVi(endDate)})
+              💡 Chu kỳ tuần: {weekBoundary?.start_time || '07:00'} {getDayShortName(parseISO(startDate))} ({formatDateVi(startDate)}) đến {weekBoundary?.end_time || '06:59'} {getDayShortName(parseISO(endDate))} ({formatDateVi(endDate)}){weekBoundary?.total_days ? ` • ${weekBoundary.total_days} ngày` : ''}
             </p>
           )}
         </div>
