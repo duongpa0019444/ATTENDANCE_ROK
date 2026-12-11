@@ -13,7 +13,7 @@ import Select from 'react-select';
 import DatePicker, { registerLocale, setDefaultLocale } from 'react-datepicker';
 import { format, addDays, startOfWeek, setHours, setMinutes, parseISO } from 'date-fns';
 import { vi } from 'date-fns/locale';
-import { Calendar, Server as ServerIcon, Clock, Users, Plus, Trash2, Edit2, CheckCircle2, AlertTriangle, ShieldAlert, X, Maximize2, Minimize2, Bell, History } from 'lucide-react';
+import { Calendar, Server as ServerIcon, Clock, Users, Plus, Trash2, Edit2, CheckCircle2, AlertTriangle, ShieldAlert, X, Maximize2, Minimize2, Bell, History, Filter, SlidersHorizontal, XCircle } from 'lucide-react';
 import PageHistoryDrawer from '@/components/PageHistoryDrawer';
 import { toast } from '@/components/ui/toast';
 import { fetchWeekBoundary, fetchAdjacentWeekBoundary, getDayShortName, WeekBoundary } from '@/lib/week-cycle';
@@ -103,6 +103,7 @@ export default function ShiftsPage() {
   const [assignments, setAssignments] = useState<any[]>([]);
   const [selectedServerFilter, setSelectedServerFilter] = useState<string>('all');
   const [selectedUserFilter, setSelectedUserFilter] = useState<string>('all');
+  const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isWeekLocked, setIsWeekLocked] = useState<boolean>(false);
   const [isCheckingWeekLock, setIsCheckingWeekLock] = useState<boolean>(false);
@@ -1251,79 +1252,153 @@ export default function ShiftsPage() {
 
               {!isFullscreen && (
                 <CardHeader className="pb-3 border-b border-slate-800/60 flex flex-col md:flex-row md:items-center justify-between gap-4">
-                  <div>
-                    <CardTitle className="text-lg font-bold text-slate-200 flex items-center gap-2">
-                      <Calendar className="w-5 h-5 text-cyan-400" /> Bảng Phân Phối Ca Tuần
+                  <div className="min-w-0 w-full md:flex-1 overflow-hidden">
+                    <CardTitle className="text-base sm:text-lg font-bold text-slate-200 flex items-center gap-2">
+                      <Calendar className="w-5 h-5 text-cyan-400 shrink-0" /> Bảng Phân Phối Ca Tuần
                     </CardTitle>
-                    <CardDescription>Click vào từng ô giao nhau giữa Server/Ca và Ngày để phân ca cho nhân viên.</CardDescription>
+                    <CardDescription className="text-xs sm:text-sm truncate mt-0.5">
+                      Click vào từng ô giao nhau giữa Server/Ca và Ngày để phân ca cho nhân viên.
+                    </CardDescription>
                   </div>
                   
-                  {/* Filters */}
-                  <div className="flex flex-wrap items-center gap-3 z-40">
-                    {/* Server Select Filter */}
-                    <div className="w-48 text-slate-900">
-                      <Select
-                        instanceId="matrix-server-filter"
-                        placeholder="Lọc theo Server"
-                        options={[
-                          { value: 'all', label: '⚡ Tất cả Server' },
-                          ...servers.map((s: any) => ({ value: String(s.id), label: `Server ${s.name}` }))
-                        ]}
-                        styles={selectStyles}
-                        value={[
-                          { value: 'all', label: '⚡ Tất cả Server' },
-                          ...servers.map((s: any) => ({ value: String(s.id), label: `Server ${s.name}` }))
-                        ].find(o => o.value === selectedServerFilter)}
-                        onChange={(opt: any) => setSelectedServerFilter(opt ? opt.value : 'all')}
-                        menuPortalTarget={menuPortalTarget}
-                      />
-                    </div>
+                  {/* Filters & Actions */}
+                  <div className="flex items-center gap-2 z-40 w-full md:w-auto">
+                    {/* Desktop Filters & Actions (md and up) */}
+                    <div className="hidden md:flex flex-wrap items-center gap-3">
+                      {/* Server Select Filter */}
+                      <div className="w-48 text-slate-900">
+                        <Select
+                          instanceId="matrix-server-filter"
+                          placeholder="Lọc theo Server"
+                          options={[
+                            { value: 'all', label: '⚡ Tất cả Server' },
+                            ...servers.map((s: any) => ({ value: String(s.id), label: `Server ${s.name}` }))
+                          ]}
+                          styles={selectStyles}
+                          value={[
+                            { value: 'all', label: '⚡ Tất cả Server' },
+                            ...servers.map((s: any) => ({ value: String(s.id), label: `Server ${s.name}` }))
+                          ].find(o => o.value === selectedServerFilter)}
+                          onChange={(opt: any) => setSelectedServerFilter(opt ? opt.value : 'all')}
+                          menuPortalTarget={menuPortalTarget}
+                        />
+                      </div>
 
-                    {/* Staff Select Filter */}
-                    <div className="w-52 text-slate-900">
-                      <Select
-                        instanceId="matrix-user-filter"
-                        placeholder="Lọc theo Nhân viên"
-                        options={[
-                          { value: 'all', label: '👤 Tất cả Nhân viên' },
-                          ...users.map((u: any) => ({ value: String(u.id), label: u.full_name }))
-                        ]}
-                        styles={selectStyles}
-                        value={[
-                          { value: 'all', label: '👤 Tất cả Nhân viên' },
-                          ...users.map((u: any) => ({ value: String(u.id), label: u.full_name }))
-                        ].find(o => o.value === selectedUserFilter)}
-                        onChange={(opt: any) => setSelectedUserFilter(opt ? opt.value : 'all')}
-                        menuPortalTarget={menuPortalTarget}
-                      />
-                    </div>
+                      {/* Staff Select Filter */}
+                      <div className="w-52 text-slate-900">
+                        <Select
+                          instanceId="matrix-user-filter"
+                          placeholder="Lọc theo Nhân viên"
+                          options={[
+                            { value: 'all', label: '👤 Tất cả Nhân viên' },
+                            ...users.map((u: any) => ({ value: String(u.id), label: u.full_name }))
+                          ]}
+                          styles={selectStyles}
+                          value={[
+                            { value: 'all', label: '👤 Tất cả Nhân viên' },
+                            ...users.map((u: any) => ({ value: String(u.id), label: u.full_name }))
+                          ].find(o => o.value === selectedUserFilter)}
+                          onChange={(opt: any) => setSelectedUserFilter(opt ? opt.value : 'all')}
+                          menuPortalTarget={menuPortalTarget}
+                        />
+                      </div>
 
-                    {/* Clear Filters Button (only shows when filters are active) */}
-                    {(selectedServerFilter !== 'all' || selectedUserFilter !== 'all') && (
+                      {/* Clear Filters Button */}
+                      {(selectedServerFilter !== 'all' || selectedUserFilter !== 'all') && (
+                        <Button
+                          variant="ghost"
+                          onClick={() => {
+                            setSelectedServerFilter('all');
+                            setSelectedUserFilter('all');
+                          }}
+                          className="h-10 px-3 text-red-500 hover:text-red-400 hover:bg-red-500/10 rounded-lg flex items-center gap-1.5 transition-all text-xs font-semibold shrink-0"
+                        >
+                          <X className="w-4 h-4" />
+                          Xóa lọc
+                        </Button>
+                      )}
+
+                      {/* Import Excel Button */}
+                      <Button
+                        disabled={isWeekLocked}
+                        onClick={() => {
+                          document.getElementById('excel-import-input')?.click();
+                        }}
+                        className="bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold h-10 px-3.5 rounded-lg flex items-center gap-1.5 transition-all text-xs active:scale-[0.98] disabled:opacity-55 disabled:cursor-not-allowed"
+                      >
+                        <Plus className="w-4 h-4" />
+                        Nhập Excel
+                      </Button>
+
+                      {/* Fullscreen Toggle Button */}
                       <Button
                         variant="ghost"
-                        onClick={() => {
-                          setSelectedServerFilter('all');
-                          setSelectedUserFilter('all');
-                        }}
-                        className="h-10 px-3 text-red-500 hover:text-red-400 hover:bg-red-500/10 rounded-lg flex items-center gap-1.5 transition-all text-xs font-semibold shrink-0"
+                        size="icon"
+                        onClick={() => setIsFullscreen(!isFullscreen)}
+                        className="h-10 w-10 text-slate-400 hover:text-slate-200 hover:bg-slate-800 rounded-lg flex items-center justify-center transition-all shrink-0"
+                        title={isFullscreen ? "Thu nhỏ" : "Toàn màn hình"}
                       >
-                        <X className="w-4 h-4" />
-                        Xóa lọc
+                        {isFullscreen ? <Minimize2 className="w-5 h-5" /> : <Maximize2 className="w-5 h-5" />}
                       </Button>
-                    )}
+                    </div>
 
-                    {/* Import Excel Button */}
-                    <Button
-                      disabled={isWeekLocked}
-                      onClick={() => {
-                        document.getElementById('excel-import-input')?.click();
-                      }}
-                      className="bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold h-10 px-3.5 rounded-lg flex items-center gap-1.5 transition-all text-xs active:scale-[0.98] disabled:opacity-55 disabled:cursor-not-allowed"
-                    >
-                      <Plus className="w-4 h-4" />
-                      Nhập Excel
-                    </Button>
+                    {/* Mobile Compact Single-Row Bar (below md) */}
+                    <div className="flex md:hidden items-center gap-2 w-full">
+                      <Button
+                        variant="outline"
+                        onClick={() => setIsMobileFilterOpen(true)}
+                        className={`h-9 px-3 rounded-lg flex items-center gap-1.5 border text-xs font-semibold transition-all relative shrink-0 ${
+                          selectedServerFilter !== 'all' || selectedUserFilter !== 'all'
+                            ? 'bg-cyan-50 dark:bg-cyan-950/20 border-cyan-300 dark:border-cyan-800 text-cyan-600 dark:text-cyan-400'
+                            : 'bg-slate-950 border-slate-800 text-slate-300 hover:text-cyan-400 hover:bg-slate-900'
+                        }`}
+                      >
+                        <Filter className="w-3.5 h-3.5" />
+                        Lọc lịch
+                        {(selectedServerFilter !== 'all' || selectedUserFilter !== 'all') && (
+                          <span className="absolute -top-1.5 -right-1.5 w-4 h-4 bg-cyan-500 text-white dark:text-slate-950 text-[9px] font-bold rounded-full flex items-center justify-center shadow border border-white dark:border-slate-950">
+                            !
+                          </span>
+                        )}
+                      </Button>
+
+                      {(selectedServerFilter !== 'all' || selectedUserFilter !== 'all') && (
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => {
+                            setSelectedServerFilter('all');
+                            setSelectedUserFilter('all');
+                          }}
+                          className="h-9 w-9 text-red-500 hover:text-red-400 hover:bg-red-500/10 rounded-lg flex items-center justify-center shrink-0"
+                          title="Xóa lọc nhanh"
+                        >
+                          <XCircle className="w-4 h-4" />
+                        </Button>
+                      )}
+
+                      <Button
+                        disabled={isWeekLocked}
+                        onClick={() => {
+                          document.getElementById('excel-import-input')?.click();
+                        }}
+                        className="flex-1 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold h-9 px-3 rounded-lg flex items-center justify-center gap-1.5 transition-all text-xs active:scale-[0.98] disabled:opacity-55 disabled:cursor-not-allowed"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        Nhập Excel
+                      </Button>
+
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => setIsFullscreen(!isFullscreen)}
+                        className="h-9 w-9 text-slate-400 hover:text-slate-200 hover:bg-slate-800 rounded-lg flex items-center justify-center transition-all shrink-0"
+                        title={isFullscreen ? "Thu nhỏ" : "Toàn màn hình"}
+                      >
+                        {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+                      </Button>
+                    </div>
+
                     <input
                       id="excel-import-input"
                       type="file"
@@ -1331,30 +1406,6 @@ export default function ShiftsPage() {
                       className="hidden"
                       onChange={handleExcelImport}
                     />
-
-                    {/* History Drawer Button */}
-                    {false && (
-                    <Button
-                      variant="outline"
-                      onClick={() => setHistoryDrawerType('SHIFTS')}
-                      className="border-slate-700 bg-slate-900/60 hover:bg-cyan-500/10 hover:border-cyan-500/50 text-cyan-400 font-medium h-10 px-3 rounded-lg flex items-center gap-1.5 transition-all text-xs shrink-0"
-                      title="Xem lịch sử phân ca & upload Excel"
-                    >
-                      <History className="w-4 h-4" />
-                      Lịch sử
-                    </Button>
-                  )}
-
-                    {/* Fullscreen Toggle Button */}
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => setIsFullscreen(!isFullscreen)}
-                      className="h-10 w-10 text-slate-400 hover:text-slate-200 hover:bg-slate-800 rounded-lg flex items-center justify-center transition-all shrink-0"
-                      title={isFullscreen ? "Thu nhỏ" : "Toàn màn hình"}
-                    >
-                      {isFullscreen ? <Minimize2 className="w-5 h-5" /> : <Maximize2 className="w-5 h-5" />}
-                    </Button>
                   </div>
                 </CardHeader>
               )}
@@ -1378,11 +1429,11 @@ export default function ShiftsPage() {
                       <Table>
                         <TableHeader className="bg-slate-100 dark:bg-slate-950/60 border-slate-200 dark:border-slate-800">
                           <TableRow className="hover:bg-transparent border-slate-200 dark:border-slate-800">
-                            <TableHead className="sticky left-0 top-0 z-30 w-56 text-slate-700 dark:text-slate-300 font-bold border-r border-slate-200 dark:border-slate-800/80 bg-slate-100 dark:bg-slate-950 transform-gpu">SERVER / CA LÀM</TableHead>
+                            <TableHead className="sticky left-0 top-0 z-30 w-[132px] max-w-[132px] sm:w-56 sm:max-w-none px-2 sm:px-4 text-xs sm:text-sm text-slate-700 dark:text-slate-300 font-bold border-r border-slate-200 dark:border-slate-800/80 bg-slate-100 dark:bg-slate-950 transform-gpu">SERVER / CA</TableHead>
                             {weekDays.map((day, index) => {
                               const isToday = format(new Date(), 'yyyy-MM-dd') === format(day, 'yyyy-MM-dd');
                               return (
-                                <TableHead key={index} className={`sticky top-0 z-20 text-center font-bold min-w-[120px] transition-colors ${isToday ? 'bg-cyan-50 dark:bg-cyan-950 text-cyan-600 dark:text-cyan-300' : 'bg-slate-100 dark:bg-slate-950 text-slate-700 dark:text-slate-300'} transform-gpu`}>
+                                <TableHead key={index} className={`sticky top-0 z-20 text-center font-bold min-w-[100px] sm:min-w-[120px] text-xs sm:text-sm transition-colors ${isToday ? 'bg-cyan-50 dark:bg-cyan-950 text-cyan-600 dark:text-cyan-300' : 'bg-slate-100 dark:bg-slate-950 text-slate-700 dark:text-slate-300'} transform-gpu`}>
                                   <div>{format(day, 'EEEE', { locale: vi }).replace('Thứ', 'T')}</div>
                                   <div className="text-xs font-mono mt-0.5 opacity-80">{format(day, 'dd/MM')}</div>
                                 </TableHead>
@@ -1403,31 +1454,31 @@ export default function ShiftsPage() {
                                     shift,
                                   });
                                 }}
-                                className="sticky left-0 z-10 font-medium border-r border-slate-200 dark:border-slate-800/80 py-3 pr-4 bg-white dark:bg-slate-950 group-hover:bg-white dark:group-hover:bg-[#0f172a] transition-colors transform-gpu group/cell-header"
+                                className="sticky left-0 z-10 w-[132px] max-w-[132px] sm:w-56 sm:max-w-none font-medium border-r border-slate-200 dark:border-slate-800/80 py-2 px-2 sm:py-3 sm:px-4 bg-white dark:bg-slate-950 group-hover:bg-white dark:group-hover:bg-[#0f172a] transition-colors transform-gpu group/cell-header"
                               >
-                                <div className="flex items-center justify-between gap-2 w-full">
-                                  <div className="flex items-center gap-1.5 min-w-0">
-                                    <span className="text-sm font-semibold text-cyan-600 dark:text-cyan-400 tracking-tight truncate">
+                                <div className="flex flex-col items-start gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-2 w-full">
+                                  <div className="flex flex-wrap items-center gap-x-1 gap-y-0.5 min-w-0 w-full sm:w-auto">
+                                    <span className="text-xs sm:text-sm font-semibold text-cyan-600 dark:text-cyan-400 tracking-tight truncate max-w-full">
                                       {shift.server?.name || 'N/A'}
                                     </span>
                                     {shift.name && (
-                                      <span className="text-xs font-normal text-slate-500 dark:text-slate-400 truncate">
+                                      <span className="text-[11px] sm:text-xs font-normal text-slate-500 dark:text-slate-400 truncate max-w-full">
                                         ({shift.name})
                                       </span>
                                     )}
                                   </div>
                                   
-                                  {/* Action buttons shown on hover, otherwise show start_time */}
+                                  {/* Action buttons shown on hover (desktop), otherwise show start_time */}
                                   <div className="relative flex items-center shrink-0">
-                                    {/* Time Badge (hidden on hover) */}
-                                    <span className="group-hover/cell-header:opacity-0 transition-opacity duration-150 text-xs font-bold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800/60 px-1.5 py-0.5 rounded font-mono flex items-center gap-1">
+                                    {/* Time Badge (hidden on desktop hover) */}
+                                    <span className="sm:group-hover/cell-header:opacity-0 transition-opacity duration-150 text-[11px] sm:text-xs font-bold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800/60 px-1.5 py-0.5 rounded font-mono flex items-center gap-1">
                                       <Clock className="w-3 h-3 text-cyan-500" />
                                       {shift.start_time}
                                     </span>
                                     
-                                    {/* Edit/Delete Buttons (shown on hover) */}
+                                    {/* Edit/Delete Buttons (shown on desktop hover) */}
                                     {!isWeekLocked && (
-                                      <div className="absolute inset-y-0 right-0 flex items-center gap-1 opacity-0 pointer-events-none group-hover/cell-header:opacity-100 group-hover/cell-header:pointer-events-auto transition-opacity duration-150 bg-white dark:bg-[#0f172a] pl-2">
+                                      <div className="hidden sm:flex absolute inset-y-0 right-0 items-center gap-1 opacity-0 pointer-events-none group-hover/cell-header:opacity-100 group-hover/cell-header:pointer-events-auto transition-opacity duration-150 bg-white dark:bg-[#0f172a] pl-2">
                                         <Button
                                           variant="outline"
                                           size="sm"
@@ -2267,6 +2318,85 @@ export default function ShiftsPage() {
               : 'Lịch Sử Quản Lý Server'
           }
         />
+
+        {/* DIALOG: MOBILE FILTERS MODAL */}
+        <Dialog open={isMobileFilterOpen} onOpenChange={setIsMobileFilterOpen}>
+          <DialogContent className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white border-slate-200 dark:border-slate-800 rounded-xl sm:max-w-[400px]">
+            <DialogHeader>
+              <DialogTitle className="text-lg font-bold flex items-center gap-2 text-slate-900 dark:text-white">
+                <SlidersHorizontal className="w-5 h-5 text-cyan-600 dark:text-cyan-400" /> Bộ Lọc Lịch Làm
+              </DialogTitle>
+              <DialogDescription className="text-slate-500 dark:text-slate-400 text-sm mt-1">
+                Chọn server hoặc nhân viên để lọc bảng phân ca.
+              </DialogDescription>
+            </DialogHeader>
+
+            <div className="space-y-4 py-3 text-sm">
+              <div className="space-y-1.5">
+                <label className="text-slate-500 dark:text-slate-400 font-medium block">Lọc theo Server:</label>
+                <div className="text-slate-900">
+                  <Select
+                    instanceId="matrix-server-filter-mobile"
+                    placeholder="Lọc theo Server"
+                    options={[
+                      { value: 'all', label: '⚡ Tất cả Server' },
+                      ...servers.map((s: any) => ({ value: String(s.id), label: `Server ${s.name}` }))
+                    ]}
+                    styles={selectStyles}
+                    value={[
+                      { value: 'all', label: '⚡ Tất cả Server' },
+                      ...servers.map((s: any) => ({ value: String(s.id), label: `Server ${s.name}` }))
+                    ].find(o => o.value === selectedServerFilter)}
+                    onChange={(opt: any) => setSelectedServerFilter(opt ? opt.value : 'all')}
+                    menuPortalTarget={menuPortalTarget}
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-slate-500 dark:text-slate-400 font-medium block">Lọc theo Nhân viên:</label>
+                <div className="text-slate-900">
+                  <Select
+                    instanceId="matrix-user-filter-mobile"
+                    placeholder="Lọc theo Nhân viên"
+                    options={[
+                      { value: 'all', label: '👤 Tất cả Nhân viên' },
+                      ...users.map((u: any) => ({ value: String(u.id), label: u.full_name }))
+                    ]}
+                    styles={selectStyles}
+                    value={[
+                      { value: 'all', label: '👤 Tất cả Nhân viên' },
+                      ...users.map((u: any) => ({ value: String(u.id), label: u.full_name }))
+                    ].find(o => o.value === selectedUserFilter)}
+                    onChange={(opt: any) => setSelectedUserFilter(opt ? opt.value : 'all')}
+                    menuPortalTarget={menuPortalTarget}
+                  />
+                </div>
+              </div>
+            </div>
+
+            <DialogFooter className="flex flex-col gap-2 mt-2">
+              {(selectedServerFilter !== 'all' || selectedUserFilter !== 'all') && (
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setSelectedServerFilter('all');
+                    setSelectedUserFilter('all');
+                  }}
+                  className="border-red-200 dark:border-red-900/30 text-red-500 hover:bg-red-50 dark:hover:bg-red-950/20 font-semibold rounded-lg h-10 px-4 w-full"
+                >
+                  Xóa bộ lọc
+                </Button>
+              )}
+              <Button
+                onClick={() => setIsMobileFilterOpen(false)}
+                className="bg-cyan-500 hover:bg-cyan-600 text-white dark:text-slate-950 font-bold rounded-lg h-10 px-4 w-full"
+              >
+                Áp dụng
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
 
       </div>
     </div>

@@ -762,11 +762,13 @@ export default function StaffPage() {
 
               {!isFullscreen && (
                 <CardHeader className="pb-3 border-b border-slate-800/60 flex flex-col md:flex-row md:items-center justify-between gap-4">
-                  <div>
-                    <CardTitle className="text-lg font-bold text-slate-200 flex items-center gap-2">
-                      <CalendarIcon className="w-5 h-5 text-cyan-400" /> Bảng Phân Phối Ca Tuần
+                  <div className="min-w-0 w-full md:flex-1 overflow-hidden">
+                    <CardTitle className="text-base sm:text-lg font-bold text-slate-200 flex items-center gap-2">
+                      <CalendarIcon className="w-5 h-5 text-cyan-400 shrink-0" /> Bảng Phân Phối Ca Tuần
                     </CardTitle>
-                    <CardDescription>Tổng quan phân phối lịch làm các server game trong tuần (Chế độ xem).</CardDescription>
+                    <CardDescription className="text-xs sm:text-sm truncate mt-0.5">
+                      Tổng quan phân phối lịch làm các server game trong tuần (Chế độ xem).
+                    </CardDescription>
                   </div>
                   
                   {/* Filters */}
@@ -902,11 +904,11 @@ export default function StaffPage() {
                       <Table>
                         <TableHeader className="bg-slate-100 dark:bg-slate-950/60 border-slate-200 dark:border-slate-800">
                           <TableRow className="hover:bg-transparent border-slate-200 dark:border-slate-800">
-                            <TableHead className="sticky top-0 z-30 w-56 text-slate-700 dark:text-slate-300 font-bold border-r border-slate-200 dark:border-slate-800/80 bg-slate-100 dark:bg-slate-950 transform-gpu">SERVER / CA LÀM</TableHead>
+                            <TableHead className="sticky left-0 top-0 z-30 w-[132px] max-w-[132px] sm:w-56 sm:max-w-none px-2 sm:px-4 text-xs sm:text-sm text-slate-700 dark:text-slate-300 font-bold border-r border-slate-200 dark:border-slate-800/80 bg-slate-100 dark:bg-slate-950 transform-gpu">SERVER / CA</TableHead>
                             {weekDays.map((day, index) => {
                               const isToday = format(new Date(), 'yyyy-MM-dd') === format(day, 'yyyy-MM-dd');
                               return (
-                                <TableHead key={index} className={`sticky top-0 z-20 text-center font-bold min-w-[120px] transition-colors ${isToday ? 'bg-cyan-50 dark:bg-cyan-950/20 text-cyan-600 dark:text-cyan-300' : 'bg-slate-100 dark:bg-slate-950 text-slate-700 dark:text-slate-300'} transform-gpu`}>
+                                <TableHead key={index} className={`sticky top-0 z-20 text-center font-bold min-w-[100px] sm:min-w-[120px] text-xs sm:text-sm transition-colors ${isToday ? 'bg-cyan-50 dark:bg-cyan-950/20 text-cyan-600 dark:text-cyan-300' : 'bg-slate-100 dark:bg-slate-950 text-slate-700 dark:text-slate-300'} transform-gpu`}>
                                   <div>{format(day, 'EEEE', { locale: vi }).replace('Thứ', 'T')}</div>
                                   <div className="text-xs font-mono mt-0.5 opacity-80">{format(day, 'dd/MM')}</div>
                                 </TableHead>
@@ -918,22 +920,22 @@ export default function StaffPage() {
                           {filteredShifts.map((shift: any) => (
                             <TableRow key={shift.id} className="group border-slate-800/60 hover:bg-slate-900/30 transition-colors">
                               <TableCell
-                                className="font-medium border-r border-slate-200 dark:border-slate-800/80 py-3 pr-4 bg-white dark:bg-slate-950 group-hover:bg-white dark:group-hover:bg-[#0f172a] transition-colors group/cell-header"
+                                className="sticky left-0 z-10 w-[132px] max-w-[132px] sm:w-56 sm:max-w-none font-medium border-r border-slate-200 dark:border-slate-800/80 py-2 px-2 sm:py-3 sm:px-4 bg-white dark:bg-slate-950 group-hover:bg-white dark:group-hover:bg-[#0f172a] transition-colors transform-gpu group/cell-header"
                               >
-                                <div className="flex items-center justify-between gap-2 w-full">
-                                  <div className="flex items-center gap-1.5 min-w-0">
-                                    <span className="text-sm font-semibold text-cyan-600 dark:text-cyan-400 tracking-tight truncate">
+                                <div className="flex flex-col items-start gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-2 w-full">
+                                  <div className="flex flex-wrap items-center gap-x-1 gap-y-0.5 min-w-0 w-full sm:w-auto">
+                                    <span className="text-xs sm:text-sm font-semibold text-cyan-600 dark:text-cyan-400 tracking-tight truncate max-w-full">
                                       {shift.server?.name || 'N/A'}
                                     </span>
                                     {shift.name && (
-                                      <span className="text-xs font-normal text-slate-500 dark:text-slate-400 truncate">
+                                      <span className="text-[11px] sm:text-xs font-normal text-slate-500 dark:text-slate-400 truncate max-w-full">
                                         ({shift.name})
                                       </span>
                                     )}
                                   </div>
                                   
                                   <div className="relative flex items-center shrink-0">
-                                    <span className="text-xs font-bold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800/60 px-1.5 py-0.5 rounded font-mono flex items-center gap-1">
+                                    <span className="text-[11px] sm:text-xs font-bold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800/60 px-1.5 py-0.5 rounded font-mono flex items-center gap-1">
                                       <Clock className="w-3 h-3 text-cyan-500" />
                                       {shift.start_time}
                                     </span>

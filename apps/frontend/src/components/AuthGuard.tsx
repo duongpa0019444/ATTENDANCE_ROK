@@ -1,8 +1,9 @@
 'use client';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
-import { Menu, X, Sun, Moon, Settings } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Menu, X, Sun, Moon, Settings, User, ChevronDown, KeyRound, LogOut } from 'lucide-react';
 import SystemSettingsModal from '@/components/SystemSettingsModal';
+import ChangePasswordModal from '@/components/ChangePasswordModal';
 import { apiFetch } from '@/lib/api';
 
 export default function AuthGuard({ children }: { children: React.ReactNode }) {
@@ -16,6 +17,28 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
   const [canEditShifts, setCanEditShifts] = useState<boolean>(false);
   const [canEditPayroll, setCanEditPayroll] = useState<boolean>(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false);
+  const [isAccountMenuOpen, setIsAccountMenuOpen] = useState(false);
+  const accountMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (accountMenuRef.current && !accountMenuRef.current.contains(event.target as Node)) {
+        setIsAccountMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setIsAccountMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, []);
 
   useEffect(() => {
     const savedTheme = localStorage.getItem('theme') as 'light' | 'dark' | null;
@@ -168,14 +191,20 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
     router.push('/login');
   };
 
-  const getUserName = () => {
+  const getUserInfo = () => {
     try {
       const user = JSON.parse(localStorage.getItem('user') || '{}');
-      return user.full_name || 'User';
+      return {
+        fullName: user.full_name || 'User',
+        username: user.username || '',
+        role: user.role || userRole || 'STAFF',
+      };
     } catch {
-      return 'User';
+      return { fullName: 'User', username: '', role: userRole || 'STAFF' };
     }
   };
+
+  const userInfo = getUserInfo();
 
   const getMenuClass = (path: string) => {
     return pathname === path
@@ -211,7 +240,12 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
                 >
                   Bảng lương
                 </a>
-              </>
+                {/* Global Change Password Modal for all authenticated users */}
+      <ChangePasswordModal
+        isOpen={isChangePasswordOpen}
+        onClose={() => setIsChangePasswordOpen(false)}
+      />
+    </>
             ) : (
               <>
                 <a href="/" className={getMenuClass('/')}>Dashboard</a>
@@ -243,15 +277,76 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
           >
             {theme === 'dark' ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-cyan-400" />}
           </button>
-          <span className="text-xs text-slate-400 font-mono uppercase tracking-wider bg-slate-800/50 border border-slate-700/50 px-2.5 py-1 rounded">
-            🟢 {getUserName()}
-          </span>
-          <button
-            onClick={handleLogout}
-            className="text-xs text-red-400 hover:text-red-300 font-medium font-mono border border-red-500/20 bg-red-500/10 hover:bg-red-500/20 px-2.5 py-1 rounded transition-colors"
-          >
-            ĐĂNG XUẤT
-          </button>
+          <div className="relative" ref={accountMenuRef}>
+            <button
+              type="button"
+              onClick={() => setIsAccountMenuOpen((prev) => !prev)}
+              className="flex items-center gap-2.5 pl-1.5 pr-2.5 py-1 rounded-full bg-slate-800/60 hover:bg-slate-800 border border-slate-700/70 transition-colors cursor-pointer"
+              aria-expanded={isAccountMenuOpen}
+              aria-haspopup="menu"
+            >
+              <div className="relative w-7 h-7 rounded-full bg-cyan-500/10 dark:bg-slate-800 border border-cyan-500/30 flex items-center justify-center shrink-0">
+                <User className="w-4 h-4 text-cyan-400" />
+                <span className="w-2 h-2 rounded-full bg-emerald-500 border border-white dark:border-slate-900 absolute -bottom-0.5 -right-0.5" />
+              </div>
+              <span className="text-xs text-slate-200 font-medium max-w-[140px] truncate">
+                {userInfo.fullName}
+              </span>
+              <ChevronDown className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-150 ${isAccountMenuOpen ? 'rotate-180' : ''}`} />
+            </button>
+
+            {isAccountMenuOpen && (
+              <div
+                role="menu"
+                className="absolute right-0 mt-2 w-64 rounded-xl bg-slate-900 border border-slate-800 shadow-2xl p-2 z-50"
+              >
+                <div className="flex items-center gap-3 px-2.5 py-2.5 rounded-lg bg-slate-800/40">
+                  <div className="relative w-10 h-10 rounded-full bg-cyan-500/10 dark:bg-slate-800 border border-cyan-500/30 flex items-center justify-center shrink-0">
+                    <User className="w-5 h-5 text-cyan-400" />
+                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 border-2 border-white dark:border-slate-900 absolute bottom-0 right-0" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-slate-100 truncate">{userInfo.fullName}</p>
+                    <p className="text-xs text-slate-400 font-mono truncate">
+                      {userInfo.username ? `@${userInfo.username} · ` : ''}{userInfo.role}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="my-2 border-t border-slate-800" />
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setIsAccountMenuOpen(false);
+                    setIsChangePasswordOpen(true);
+                  }}
+                  className="w-full flex items-center gap-3 px-2.5 py-2 rounded-lg text-sm text-slate-200 hover:bg-slate-800 transition-colors cursor-pointer text-left"
+                >
+                  <span className="w-8 h-8 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center shrink-0">
+                    <KeyRound className="w-4 h-4 text-cyan-400" />
+                  </span>
+                  <span className="font-medium">Đổi mật khẩu</span>
+                </button>
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setIsAccountMenuOpen(false);
+                    handleLogout();
+                  }}
+                  className="w-full flex items-center gap-3 px-2.5 py-2 rounded-lg text-sm text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer text-left mt-0.5"
+                >
+                  <span className="w-8 h-8 rounded-full bg-red-500/10 border border-red-500/20 flex items-center justify-center shrink-0">
+                    <LogOut className="w-4 h-4 text-red-400" />
+                  </span>
+                  <span className="font-medium">Đăng xuất</span>
+                </button>
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Mobile menu button */}
@@ -336,7 +431,12 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
                 >
                   Bảng lương
                 </a>
-              </>
+                {/* Global Change Password Modal for all authenticated users */}
+      <ChangePasswordModal
+        isOpen={isChangePasswordOpen}
+        onClose={() => setIsChangePasswordOpen(false)}
+      />
+    </>
             ) : (
               <>
                 <a 
@@ -382,26 +482,48 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
                 >
                   Hướng Dẫn
                 </a>
-              </>
+                {/* Global Change Password Modal for all authenticated users */}
+      <ChangePasswordModal
+        isOpen={isChangePasswordOpen}
+        onClose={() => setIsChangePasswordOpen(false)}
+      />
+    </>
             )}
           </div>
         </div>
 
         {/* User Actions at the Bottom */}
-        <div className="space-y-4 pt-4 border-t border-slate-800">
-          <div className="flex flex-col gap-1.5 px-3">
-            <span className="text-[10px] text-slate-500 uppercase tracking-widest font-mono">Đăng nhập với vai trò</span>
-            <span className="text-xs text-slate-300 font-mono uppercase tracking-wider bg-slate-800/50 border border-slate-700/50 px-2.5 py-1.5 rounded w-full text-center">
-              🟢 {getUserName()}
-            </span>
+        <div className="space-y-3 pt-4 border-t border-slate-800">
+          <div className="flex items-center gap-3 px-2.5 py-2 rounded-lg bg-slate-800/50 border border-slate-700/50">
+            <div className="relative w-9 h-9 rounded-full bg-cyan-500/10 dark:bg-slate-800 border border-cyan-500/30 flex items-center justify-center shrink-0">
+              <User className="w-4 h-4 text-cyan-400" />
+              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 border-2 border-white dark:border-slate-900 absolute bottom-0 right-0" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-slate-200 truncate">{userInfo.fullName}</p>
+              <p className="text-[11px] text-slate-400 font-mono truncate">
+                {userInfo.username ? `@${userInfo.username} · ` : ''}{userInfo.role}
+              </p>
+            </div>
           </div>
+          <button
+            onClick={() => {
+              setIsMobileMenuOpen(false);
+              setIsChangePasswordOpen(true);
+            }}
+            className="w-full flex items-center justify-center gap-2 text-xs text-cyan-400 hover:text-cyan-300 font-medium font-mono border border-cyan-500/20 bg-cyan-500/10 hover:bg-cyan-500/20 py-2.5 rounded transition-colors cursor-pointer"
+          >
+            <KeyRound className="w-3.5 h-3.5" />
+            ĐỔI MẬT KHẨU
+          </button>
           <button
             onClick={() => {
               setIsMobileMenuOpen(false);
               handleLogout();
             }}
-            className="w-full text-xs text-red-400 hover:text-red-300 font-medium font-mono border border-red-500/20 bg-red-500/10 hover:bg-red-500/20 py-2.5 rounded transition-colors text-center"
+            className="w-full flex items-center justify-center gap-2 text-xs text-red-400 hover:text-red-300 font-medium font-mono border border-red-500/20 bg-red-500/10 hover:bg-red-500/20 py-2.5 rounded transition-colors cursor-pointer"
           >
+            <LogOut className="w-3.5 h-3.5" />
             ĐĂNG XUẤT
           </button>
         </div>
@@ -420,6 +542,11 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
           }}
         />
       )}
+      {/* Global Change Password Modal for all authenticated users */}
+      <ChangePasswordModal
+        isOpen={isChangePasswordOpen}
+        onClose={() => setIsChangePasswordOpen(false)}
+      />
     </>
   ) : null;
 }
